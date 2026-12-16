@@ -17,8 +17,10 @@ package reeflex.policy
 #                          production or staging, environment declared
 #   deny              R10a physical request outside its declared safe range,
 #                          production or staging, environment declared
-#   require_approval  R0   R2/R3/R6/R8/R9/R10a/R11 matched on an input core
-#                          GUESSED (see the R0 block)
+#   require_approval  R0   R2/R3/R6/R8/R9/R10a/R11/R2s matched on an input core
+#                          GUESSED (see the R0 block); and, below every other
+#                          hold, an externality core could not read, in
+#                          production or staging (RFX-455)
 #   require_approval  R2   irreversible + broad + production
 #   require_approval  R9   physical irreversible actuate/flash in production
 #   require_approval  R11  physical mode change in production
@@ -26,6 +28,8 @@ package reeflex.policy
 #                          physical_envelope)
 #   require_approval  R6   irreversible change to a declared production asset
 #   require_approval  R7   authority / credential / executable change in prod
+#   require_approval  R2s  strict preset (strict.rego, OFF by default):
+#                          irreversible + production, any blast radius
 #   allow             R1   read-only internal
 #   allow             R4   default
 #
@@ -39,7 +43,9 @@ package reeflex.policy
 # THE PHYSICAL RULES (R8-R11, RFX-427) ARM ONLY ON `axes.externality ==
 # "physical"`, which core never guesses: envelope.py's conservative default
 # for an absent or unrecognised externality is `outbound`, so an envelope is
-# physical only because its adapter said so. Environment table (SPEC §4.5):
+# physical only because its adapter said so. ("Physical" is folded to
+# physical; an unreadable value is held by R0 instead -- RFX-455, R0 block.)
+# Environment table (SPEC §4.5):
 #
 #                     production   staging   dev
 #   R8  deny             arms        arms      -
@@ -242,6 +248,58 @@ r0_unclassified if {
 	r11_mode_change_live
 }
 
+# R0 AND THE STRICT PRESET (RFX-433). R2s reads exactly the two fields R6
+# reads, so it takes R6's input set: a strict hold that rests on a guessed
+# reversibility or environment is a coverage gap, not the preset working.
+#
+# It reads `r2s_would_hold`, not the bare predicate, and that is measured, not
+# taste: with the bare predicate, switching the preset ON renamed 1,206 grid
+# points that R5, R7 and R11 ALREADY held to `unclassified_action` -- R0 fired
+# on a rule that was never going to be the one reported. R2s may only ever
+# turn an ALLOW into a hold; so may its R0 clause.
+r0_unclassified if {
+	count(r6_guessed_inputs) > 0
+	r2s_would_hold
+}
+
+# R0 AND AN EXTERNALITY CORE COULD NOT READ (RFX-455). envelope.py folds case
+# and whitespace, so "Physical" IS physical. What is left is a value the
+# adapter supplied and core still cannot read -- "phsyical", "physical!" --
+# and that gets `outbound`, the member that arms none of R8-R11. Measured on
+# main 747d38e: a production `override` spelled that way was allow /
+# default_allow, the exact spelling deny / safety_function_override_prod.
+#
+# So in the environments where the physical rules arm, such an envelope is
+# held as unclassified. It is guarded so that it CONVERTS AN ALLOW AND NOT A
+# DENY OR ANOTHER RULE'S HOLD -- the property R6 keeps -- for two reasons:
+#   * it must not SOFTEN a deny. R3 does not read externality, so a typo in it
+#     is not what R3's verdict rests on -- letting it turn a declared R3 into
+#     a resolvable hold would be the evasion described under "R0 AND THE
+#     PHYSICAL DENIES" above, through a different field;
+#   * it must not RENAME another rule's hold. R2/R5/R6/R7 already stop the
+#     action under a reason that names what tripped; replacing that with
+#     "could not classify" loses information and changes no verdict.
+# An ABSENT externality (missing, null, "") is not recorded and keeps the
+# `outbound` default, RFX-129's measured decision for IT adapters that never
+# set the axis. Dev is excluded because the physical rules do not arm there.
+r0_externality_unreadable if {
+	"axes.externality" in object.get(input, ["provenance", "unrecognised"], [])
+	input.target.environment in physical_armed_environments
+}
+
+r0_externality_hold if {
+	r0_externality_unreadable
+	not r0_unclassified
+	not r3_deny
+	not r2_require_approval
+	not budget_require_approval
+	not r6_require_approval
+	not r7_authority_change
+	not physical_deny
+	not r9_physical_irreversible
+	not r11_mode_change_live
+}
+
 # R1: read-only internal action.
 r1_allow if {
 	input.action.verb == "read"
@@ -293,6 +351,30 @@ r6_require_approval if {
 	input.axes.reversibility == "irreversible"
 	input.target.environment == "production"
 	protected_target
+}
+
+# R2s: the STRICT PRESET (RFX-433, strict.rego). Off by default. When on, an
+# irreversible production action is held at ANY blast radius, externality and
+# verb. `== true` and not truthiness: a value that is not the boolean true
+# (a string "true", a missing key) leaves the preset off, which is the
+# shipped behaviour, not a new one.
+r2s_strict_irreversible_prod if {
+	object.get(strict, "hold_every_irreversible_in_production", false) == true
+	input.axes.reversibility == "irreversible"
+	input.target.environment == "production"
+}
+
+# R2s matched and no other HOLD does, so R2s is the hold that would be
+# reported. Denies and R0 are excluded at the decision body, not here: R0 reads
+# this predicate, and R3/R8/R10a are folded through r0_unclassified.
+r2s_would_hold if {
+	r2s_strict_irreversible_prod
+	not r2_require_approval
+	not budget_require_approval
+	not r6_require_approval
+	not r7_authority_change
+	not r9_physical_irreversible
+	not r11_mode_change_live
 }
 
 # ===========================================================================
@@ -397,6 +479,18 @@ decision := {
 } if {
 	r0_unclassified
 	not physical_deny
+}
+
+# require_approval (R0, RFX-455) — an externality the adapter supplied and
+# core could not read, where nothing else stops the action. Same rule id as
+# the body above: it is the same fact, "core cannot say what this is". Its own
+# reason, because the field WAS declared -- it was not readable.
+decision := {
+	"decision": "require_approval",
+	"reason": "this action could not be classified: axes.externality was supplied but is not one of internal, outbound, physical, so core cannot tell whether it acts on the physical world -- a human decides",
+	"rule": "reeflex.policy/unclassified_action",
+} if {
+	r0_externality_hold
 }
 
 r0_was_were := "was" if count(r0_guessed_inputs) == 1
@@ -605,6 +699,36 @@ decision := {
 	not r11_mode_change_live
 }
 
+# require_approval (R2s) — the STRICT PRESET (strict.rego, RFX-433): with
+# `strict.hold_every_irreversible_in_production` true, an irreversible action
+# in production is held at any blast radius. RESOLVABLE.
+#
+# R2s IS LAST AMONG THE HOLDS, FOR R6's REASON. The switch's job is to close
+# the ALLOW that R2 leaves open below `broad`. Every envelope R2s matches that
+# a rule above already holds keeps that rule's id: R2 when broad, R6 when the
+# operator declared the asset, R5 when a budget tripped, R9/R11/R7 for their
+# narrower reasons. Each of those says more than "the preset is on". So R2s
+# CAN ONLY EVER CONVERT AN ALLOW INTO A HOLD, turning the switch on renames
+# no verdict, and the set of envelopes whose VERDICT changes is the same
+# wherever among the holds it sits (they are all require_approval). Measured
+# in tests/test_strict_preset_rfx433.py. R3/R8/R10a deny and R0 outrank it,
+# as they outrank every hold.
+decision := {
+	"decision": "require_approval",
+	"reason": "strict preset: every irreversible action in production requires human approval, at any blast radius",
+	"rule": "reeflex.policy/irreversible_prod_strict",
+} if {
+	r2s_would_hold
+	not r3_deny
+	not r0_unclassified
+	# RFX-455 x RFX-433. Both convert an allow; the externality route was
+	# there first, so switching the preset on renames no hold (the invariant
+	# test_strict_preset_rfx433 pins). Here and not in r2s_would_hold, which
+	# r0_unclassified reads: r0_externality_hold reads r0_unclassified.
+	not r0_externality_hold
+	not physical_deny
+}
+
 # allow (R1) — read-only internal, when no higher-risk rule applies.
 #
 # R6 OUTRANKS R1 ON PURPOSE.  A `read` declared `irreversible` on a protected
@@ -629,9 +753,14 @@ decision := {
 	# verdict: before RFX-427 R0 required R2/R3/R6, all excluded above. Its
 	# physical clauses do not, so it has to be named.
 	not r0_unclassified
+	# RFX-455. Unreachable through core (R1 needs `internal`, an unreadable
+	# externality is coerced to `outbound`) and named anyway, so a grid input
+	# carrying both cannot make two bodies true.
+	not r0_externality_hold
 	not physical_deny
 	not r9_physical_irreversible
 	not r11_mode_change_live
+	not r2s_strict_irreversible_prod
 }
 
 # allow (R4) — default: nothing high-risk matched and R1 did not apply.
@@ -650,7 +779,9 @@ decision := {
 	# verdict: before RFX-427 R0 required R2/R3/R6, all excluded above. Its
 	# physical clauses do not, so it has to be named.
 	not r0_unclassified
+	not r0_externality_hold # RFX-455: the allow it exists to convert
 	not physical_deny
 	not r9_physical_irreversible
 	not r11_mode_change_live
+	not r2s_strict_irreversible_prod
 }
