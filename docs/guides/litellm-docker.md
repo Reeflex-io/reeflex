@@ -1,5 +1,5 @@
 ---
-title: "Govern LiteLLM in Docker: AI governance for tool calls, without rebuilding your proxy"
+title: "Check LiteLLM tool calls in Docker with Reeflex"
 description: >-
   Two measured ways to put Reeflex in front of a LiteLLM proxy running in
   Docker — an external connector container that needs nothing in your image,
@@ -8,7 +8,7 @@ description: >-
   latency cost measured on the stock ghcr.io/berriai/litellm image.
 ---
 
-# Govern LiteLLM in Docker
+# Check LiteLLM tool calls in Docker
 
 You run LiteLLM as a container. This page puts Reeflex in front of the tool
 calls your models return, and it is written so that everything on it was run —

@@ -1,5 +1,5 @@
 ---
-title: "Reeflex open-core boundary: open source AI agent governance"
+title: "Reeflex open-source engine and hosted services"
 description: >-
   What is Apache-2.0 and open in Reeflex (engine, adapters, policy, spec)
   versus the commercial Attest/Fleet/Cloud tier, and where that boundary is
@@ -30,41 +30,22 @@ any public repository, in any form — no code, no configuration, no schema, no 
 | Base policy packs (Rego rules for the Action Envelope) | Open | Apache 2.0 | Available |
 | Mock adapter + demo | Open | Apache 2.0 | Available |
 | Evidence connector (ships decisions to the Reeflex portal) | Commercial / closed — the built image is distributed publicly | Proprietary | Image: `ghcr.io/reeflex-io/reeflex-evidence-connector`; source not in any public repo |
-| **Attest** — audit-ready control evidence (NIS2 · DORA · EU AI Act · SOC 2) | Commercial / closed | Proprietary | Not in any public repo |
+| **[Hosted portal and Attest](portal.md)** — signed evidence intake and reports | Commercial / closed | Proprietary | Private pilot |
 | **Fleet** — multi-site management | Commercial / closed | Proprietary | **[ROADMAP — not built, not available]** |
 | **Cloud** — hosted Reeflex (multi-tenancy, auth, billing) | Commercial / closed | Proprietary | **[ROADMAP — not built, not available]** |
 
 ## The line, in one sentence
 
-**Everything that keeps you safe is free. What you pay for is help proving it.**
-
-The gate, the decisions, the adapters, the base policy packs, and the full
-audit trail are open — permanently. The commercial tier does not add safety;
-it adds *attestation*: **Attest** maps Reeflex decisions to specific control
-frameworks — **NIS2 Article 21(2)**, already in force and under active audit
-across the EU; **DORA**; the **EU AI Act** Articles 12/14, whose high-risk
-obligations phase in 2 December 2027 (Digital Omnibus, Regulation (EU)
-2026/1744); and **SOC 2** — with auditor-ready reports and managed
-policy-pack updates as regulations change. **Fleet** manages policy and
-approvals across many sites; **Cloud** is a hosted engine for teams that don't
-want to operate one. Evidence is free; packaging that evidence in the language
-a regulator expects is the product.
+You can run the open engine, adapters and policies locally. The optional
+[hosted portal](portal.md) receives signed evidence and produces Attest
+reports. Fleet and a managed decision engine are separate roadmap items.
 
 ### For auditors: the open tier is already an evidence source
 
-Every decision Reeflex makes — allowed, held, or denied — is written to an
-append-only JSONL audit log with the ability name, the computed impact axes,
-the rule that fired, the session, and the timestamp. Because the decision path
-is deterministic (same envelope in, same verdict out, every time — see
-[ADR-0002](adr/0002-no-llm-in-decision-path.md)), that record is not just a
-log of what happened: an auditor can take the same envelope and **replay** it
-against the same policy to reproduce the verdict, rather than having to trust
-the log's word for it. That gives an auditor something rare in AI-agent
-deployments: **a pre-execution record of what an agent attempted, deterministic
-and replayable, not just a post-hoc log of what happened.** You can answer
-"what could this agent have done, and what stopped it?" from the open tier
-alone, today. (Cryptographic tamper-evidence for audit records is on the
-[roadmap](https://github.com/Reeflex-io/reeflex/blob/main/ROADMAP.md); current records are append-only but not signed.)
+Core attempts to append decisions to a local JSONL file. Writes are
+best-effort and the file is unsigned. Reproducing a decision also requires
+the policy, configuration and relevant session and approval state at the
+time. See [deployment limits](operations/index.md).
 
 ---
 
@@ -75,15 +56,14 @@ build commercial products on top of it, subject to the Apache 2.0 terms.
 
 ### `reeflex-core`
 
-The governance engine. Exposes one endpoint:
+The decision endpoint is
 
 ```
 POST /v1/decide   { ActionEnvelope }  ->  { Decision: allow | deny | require_approval }
 ```
 
-Implemented in Python + OPA/Rego. Decision evaluation is deterministic: same envelope in,
-same decision out, every time. Zero LLM in this path (see ADR-0002). The engine stores an
-audit log in JSONL format; Postgres audit persistence is on the roadmap.
+Core uses Python and OPA/Rego. See the [REST API](reference/rest-api.md)
+for health checks, decisions and holds.
 
 ### `reeflex-spec`
 
@@ -144,13 +124,10 @@ that is a bug — report it.
 
 ### Attest — audit-ready control evidence
 
-Structured mappings between the Reeflex decision vocabulary and the specific obligations of
-**NIS2 Article 21(2)** — the current lead: transposed across the EU and already the subject
-of active audits, where documentation gaps are a common finding a decision register
-directly addresses — plus DORA, SOC 2, and the EU AI Act (Articles 12/14, whose high-risk
-obligations do not apply until 2 December 2027, per the Digital Omnibus). Pre-built
-reporting templates and evidence packages for teams that must prove control to an auditor.
-This is the commercial value-add; it is not part of the open-source governance engine.
+Attest uses delivered records to assess selected controls for NIS2
+Article 21(2), DORA Article 9 and EU AI Act Articles 12 and 14.
+SOC 2 is mapped only. Read the [coverage limits](compliance/evidence-for-auditors.md)
+and [verify a report](portal.md#verify-the-json-package).
 
 ### The evidence connector image
 

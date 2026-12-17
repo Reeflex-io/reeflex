@@ -30,17 +30,22 @@ component READMEs. The canonical, full list lives in
   `reeflex-holds` MCP server.
 - **SIEM/syslog telemetry** — RFC 5424, JSON/CEF (see [SIEM export](siem.md)).
 
+- **[Hosted portal and Attest](portal.md)** — private pilot with a signed evidence connector. Public self-service signup and billing are disabled.
+- **Session budgets** — includes deletions, money, external sends and objects touched. See [ledger requirements](operations/index.md).
+
 ## Planned / in progress
+
+Physical-impact rules R8–R11 are on `main` and excluded from the [v0.2.3 release](reference/changelog.md).
 
 **Adapters** — a live-deployment milestone for WordPress (real posts + a
 WooCommerce path), and community adapters against the [Adapter Contract](reference/action-envelope.md):
 `reeflex-postgres`, `reeflex-s3`, and others (Git, outbound email, Kubernetes)
-as interest develops. PyPI publication of `reeflex-mcp` is gated on a human GO.
+as interest develops.
 
 **Approval flow (Phase 3)** — a Slack notifier + daily digest + a CLI; N-of-M /
 quorum approvals; a core endpoint to read and flip freeze from a surface.
 
-**Persistence** — moving the in-memory session ledger and the audit log to
+**Persistence** — moving the file-backed session ledger and the audit log to
 Postgres for durability and cross-process deployments.
 
 **Tamper-evident audit** — ed25519 envelope + audit-record signing
@@ -49,10 +54,7 @@ modification is detectable. Today's records are append-only JSONL but not
 cryptographically signed.
 
 **Policy packs** — pre-built Rego packs (content safety, data protection,
-financial safety) and cumulative session budgets for `transact` (spend) and
-`emit` (egress), extending the existing delete-budget ledger. Also an open
-decision on the [R5 delete-budget scope](policy-guide.md)
-(all-verbs vs destructive-only).
+financial safety). See the [policy guide](policy-guide.md) for existing rules.
 
 **OKF constitution bundle** — publishing the Rego policy pack as an Open
 Knowledge Format bundle for provenance and version discovery. *(OKF documents

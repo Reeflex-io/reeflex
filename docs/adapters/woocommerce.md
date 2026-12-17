@@ -1,26 +1,20 @@
 ---
-title: "WooCommerce: governing agents in your store"
+title: Protect WooCommerce actions with the WordPress adapter
 description: >-
-  Reeflex already governs WooCommerce — no WooCommerce-specific code exists or
-  is needed. woocommerce/* abilities pass through the same WP_Ability::execute()
-  seam as every other WordPress action.
+  Check WooCommerce requests through the WordPress Abilities API and identify
+  paths outside the adapter.
 ---
 
-# WooCommerce: governing agents in your store
+# Protect WooCommerce actions
 
 **There is no WooCommerce adapter.** WooCommerce registers its agent-facing
 operations (product changes, order management, and similar) as abilities on
 the same [WordPress Abilities API](https://github.com/WordPress/abilities-api)
 that WordPress core uses — and Reeflex Gate already wraps that API's single
-execution seam, `WP_Ability::execute()`. A `woocommerce/*` ability is governed
-the moment it registers, exactly like a `core/*` ability. Nothing was built
-for WooCommerce specifically, and nothing needs to be.
-
-This page is the marketing/use-case story over coverage the
-[reeflex-wordpress](https://github.com/Reeflex-io/reeflex/tree/main/reeflex-wordpress)
-adapter already has — see [Adapters](index.md) for the general architecture
-and [reeflex-wordpress/readme.txt](https://github.com/Reeflex-io/reeflex/blob/main/reeflex-wordpress/readme.txt)
-for the plugin-directory copy this mirrors.
+execution seam, `WP_Ability::execute()`. Test the
+`woocommerce/*` abilities you rely on. Direct API routes, custom endpoints
+and database writes that skip this path remain outside the check.
+See [Adapters](index.md) for placement and limits.
 
 ## Why a store needs this
 
@@ -38,7 +32,7 @@ Think of the permission check as the badge that lets an agent into the
 warehouse, and Reeflex as the check that stops it walking out with a
 forklift.
 
-## How a WooCommerce action gets governed
+## How the adapter checks a WooCommerce action
 
 The path is identical to any other Abilities API action (see
 [docs/architecture.md](../architecture.md) for the full sequence):

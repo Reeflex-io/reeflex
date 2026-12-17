@@ -1,7 +1,7 @@
 ---
-title: "Reeflex architecture: the AI agent governance decision flow"
+title: "How the Reeflex decision firewall works"
 description: >-
-  Reeflex's agent-governance architecture: the Action Envelope, the
+  Reeflex decision firewall architecture including the Action Envelope, the
   deterministic OPA/Rego decision round-trip, adapter seams, and on-prem vs.
   hosted deployment.
 ---
@@ -14,7 +14,7 @@ This document describes the decision flow and the two deployment variants. For t
 
 ## Decision flow
 
-An adapter intercepts a backend-specific action, normalizes it into a universal Action Envelope, and posts it to `reeflex-core`. The engine evaluates the envelope against OPA/Rego policy and returns a deterministic decision. The adapter enforces that decision before the backend action executes. On `require_approval`, the adapter stores a **hold** instead of executing; resolving that hold is a separate handover step, covered in [Hold resolution (HIL, HOTL, AIL)](#hold-resolution-hil-hotl-ail) below.
+An adapter intercepts a backend-specific action, normalizes it into a universal Action Envelope, and posts it to `reeflex-core`. The engine evaluates the envelope against OPA/Rego policy and returns a deterministic decision. In enforce mode, the adapter applies that decision before the backend action executes. On `require_approval`, the adapter stores a **hold** instead of executing; resolving that hold is a separate handover step, covered in [Hold resolution (HIL, HOTL, AIL)](#hold-resolution-hil-hotl-ail) below.
 
 ```mermaid
 flowchart TD
@@ -34,8 +34,9 @@ flowchart TD
 Key invariants:
 
 - **Zero LLM in the decision path.** The engine is OPA/Rego plus classical logic. Free text, markdown, and OKF documents are never decision inputs.
-- **Fail-closed.** If the engine is unreachable or OPA cannot be invoked, the adapter denies or holds. There is no configuration that changes this.
-- **Deterministic.** Same Action Envelope in, same Decision out — every call, every deployment.
+- **Enforcement.** Enforcing adapters deny or hold on an unavailable core. Observe mode allows actions to proceed.
+- **Deterministic.** A verdict depends on the envelope, policy, configuration and session and approval state.
+- **Evidence.** Audit writes are best-effort. Check [deployment limits](operations/index.md#deployment-limits) and [portal delivery](portal.md#connect-a-gate) independently.
 - **Core never executes.** On `require_approval`, `reeflex-core` persists a hold and hands control back to the adapter. Whether the action ultimately runs, is blocked, or is re-submitted after resolution is always decided and carried out by the adapter, never by core.
 
 ---
@@ -143,7 +144,7 @@ Requirements: Python 3.12, OPA 1.x binary, a persistent service process. Does no
 
 ## Variant B — Hosted / subscription
 
-> **PLANNED — not yet available. No hosted engine is currently operated. Do not treat this variant as a current or delivered capability.**
+> **Planned.** The [hosted portal pilot](portal.md) receives evidence from your local deployment. The managed decision engine described here is a separate roadmap item.
 
 In this variant the client installs only a thin adapter. The adapter calls a Reeflex-operated engine over HTTPS. Works on any hosting environment, including shared hosting.
 
@@ -179,7 +180,7 @@ Multi-tenancy, authentication, and billing are part of the closed commercial tie
 | Tier | Components | License |
 |---|---|---|
 | Open-source (this repo) | `reeflex-core`, all adapters, base policy packs, `reeflex-spec` | Apache 2.0 |
-| Commercial / closed | Attest (audit-ready control evidence: NIS2 Art.21(2) — in force, under active EU audit; DORA; EU AI Act Art.12/14 — high-risk obligations from Dec 2027; SOC 2), Fleet (multi-site management), Cloud (hosted) | Proprietary — never in this repo |
+| Commercial / closed | [Hosted portal and Attest](portal.md) in private pilot. Fleet and hosted core are planned. See [coverage](compliance/evidence-for-auditors.md). | Proprietary — never in this repo |
 
 ---
 

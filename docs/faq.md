@@ -10,11 +10,14 @@ description: >-
 ## About Reeflex
 
 **What is Reeflex?**
-Reeflex governs what an AI agent may do to your systems — **before it happens**.
-It decides allow / hold / deny on the *impact* an action would actually have
-(reversibility, blast radius, externality) and on the session's cumulative
-activity — not just whether the caller is allowed. On any backend, and
-deterministically (zero LLM in the decision path). See [Concepts](concepts/index.md).
+Reeflex protects resources by evaluating actions routed through a connected
+adapter. It returns allow, hold or deny based on the action's impact, policy
+and session history. See [Concepts](concepts/index.md).
+
+**How do I access the hosted portal?**
+[Request a pilot](https://app.reeflex.io/signup) or
+[sign in](https://app.reeflex.io/signin). The [portal guide](portal.md)
+covers gate registration, signed evidence and Attest reports.
 
 **What is a decision firewall?**
 A decision firewall is a deterministic gate that judges what an AI agent's
@@ -72,15 +75,11 @@ for *who*, add Reeflex for *what the action does*.
 ## Running it
 
 **How do I stop an AI agent from deleting production data?**
-Put a decision firewall in front of the action and run it in **enforce** mode.
-Reeflex prices each action on impact, so a bulk or irreversible delete against a
-production target is denied or held for a human before it executes — and because
-it also tracks the session's cumulative total, an agent can't slip the same
-destructive action through by splitting it into many small deletes
-(fragmentation). Point your adapter's `target.environment` at `production`, keep
-the base policy's bulk-delete and irreversible-action rules (R0–R7), and start in
-observe to calibrate, then switch to enforce. Walkthrough:
-[Getting started](getting-started/index.md) and the [policy guide](policy-guide.md).
+Route production changes through an adapter, restrict direct access and
+check the impact fields it sends. Calibrate in observe mode with safe tests,
+then switch to enforce and verify denied and held requests do not execute.
+Cumulative limits depend on stable session IDs and a shared ledger. See
+[deployment limits](operations/index.md) and the [policy guide](policy-guide.md).
 
 **How do I try it without installing anything?**
 One `curl` against the public evaluation endpoint — see
@@ -95,10 +94,10 @@ in observe against real traffic, then switch — the
 walks through it.
 
 **Does my data leave my infrastructure?**
-In the on-prem model — the only production-supported model today — no. You run
-`reeflex-core` yourself and no decision data leaves your network. A hosted
-variant is on the [roadmap](roadmap.md); its data-transit implications are
-covered in [ADR-0001](adr/0001-deployment-model.md).
+The self-hosted core can run locally. Enabling the [evidence connector](connector.md)
+sends signed records to the hosted portal. Check any other destinations such
+as SIEM and webhook configuration. The public evaluation API receives the
+envelope you send it, so use synthetic data only.
 
 **Does it run on shared hosting?**
 The on-prem engine needs a long-lived process, so it does **not** run on shared
@@ -128,7 +127,7 @@ Yes — Apache 2.0 permits commercial use. You're running the open-source engine
 not accessing the closed commercial tier. Details in [Open core](open-core.md).
 
 **What's open vs commercial?**
-The engine, the adapters, the base policy packs, and the full audit trail are
+The engine, the adapters, the base policy packs, and local audit logging are
 open. The commercial tier adds *attestation* (audit-ready evidence) and managed
 operation — it never appears in any public repo. The exact boundary is in
 [Open core](open-core.md).
