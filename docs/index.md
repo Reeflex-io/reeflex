@@ -54,7 +54,7 @@ Route tool calls through Reeflex. Start with Claude Code, MCP, WordPress or n8n.
 
 :material-tune-variant: **Set a policy**
 
-Learn which actions trigger a hold and how a session budget changes the next decision.
+Explore the base rules R0–R7. R0 holds unclassified actions for review. Session budgets can change the next decision.
 
 [Explore policy rules :octicons-arrow-right-16:](policy-guide.md)
 
