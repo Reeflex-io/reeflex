@@ -1,8 +1,17 @@
 # Reeflex Docs
 
-> Reeflex is a decision firewall for AI agents. A decision firewall is a deterministic gate that judges what an AI agent's action would DO — its reversibility, blast radius, and cumulative session impact — and allows, holds, or denies it before it reaches your systems, independent of which agent is asking. On any backend, deterministically (zero LLM in the decision path).
+> Reeflex is a decision firewall for AI agents. An adapter sends a proposed action to reeflex-core. OPA/Rego evaluates its impact, policy and session state and returns allow, require_approval (hold) or deny.
 
-Documentation for the open-source `reeflex-core` engine and its reference adapters. A decision firewall inspects the **action** (what it would do), not the **traffic** (prompts, tokens, requests) — so a fully authorized agent with a clean prompt is still stopped before a destructive action such as a bulk production delete. The engine evaluates a universal Action Envelope with OPA/Rego and returns allow, deny, or require_approval (a hold). Open tier is Apache 2.0.
+Enforcement covers actions routed through an enforcing adapter. Observe mode lets actions proceed. Cumulative budgets need a stable session ID and shared ledger. Local audit writes are best-effort. The optional connector forwards signed evidence to the hosted portal for Attest reports.
+
+The open engine and reference adapters are Apache-2.0. These docs follow main. [Core v0.2.3](https://github.com/Reeflex-io/reeflex/releases/tag/v0.2.3) excludes the physical-impact rules R8–R11.
+
+## Hosted portal
+- [Request a private pilot](https://app.reeflex.io/signup)
+- [Client sign-in](https://app.reeflex.io/signin)
+- [Portal guide](https://docs.reeflex.io/portal/): invitations, passkeys, Gates, sample data and report limits
+- [Verify a report](https://docs.reeflex.io/portal/#verify-the-json-package): check the canonical JSON hash
+- [Evidence connector](https://docs.reeflex.io/connector/): deliver signed records from your deployment
 
 ## Docs
 - [Getting started](https://docs.reeflex.io/getting-started/): install an adapter, try a real decision in 30 seconds, and the observe → enforce playbook

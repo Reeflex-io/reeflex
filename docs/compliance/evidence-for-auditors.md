@@ -8,6 +8,8 @@ description: >-
 
 # Evidence for auditors
 
+[Generate an Attest report](../portal.md#review-a-report) · [Verify the JSON package](../portal.md#verify-the-json-package)
+
 **Reeflex attests. Your auditor certifies.**
 
 That sentence is the whole design, so it is worth being blunt about what it
@@ -245,6 +247,8 @@ A report is generated for one organisation over one period, and it comes out in
 same assembled object; none of them re-queries anything, so they cannot
 disagree about the facts.
 
+The PDF opens with an executive overview and review priorities. Check for an **Interim report** warning when the period was still open at generation.
+
 ### The six sections
 
 1. **Header and disclaimer.** Organisation, period, generation time, engine
@@ -287,8 +291,7 @@ all three are asserted by tests:
   can never quietly stand in for 33,300 high ones.
 - **The JSON download carries every gap, uncapped** — and the JSON is the
   pre-image of the report hash, so what the hash attests to is the complete
-  set, not the abridged one. The CSV is uncapped too; it carries the evidence
-  chain and being the full-fidelity export is its job.
+  set, not the abridged one. The CSV contains the evidence chain and omits the detailed worklist.
 
 ### The report hash
 

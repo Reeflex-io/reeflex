@@ -1,5 +1,5 @@
 ---
-title: "reeflex-mcp: an MCP governance gateway for tools/call"
+title: "reeflex-mcp: protect resources behind MCP tool calls"
 description: >-
   reeflex-mcp is a self-hosted MCP governance gateway: it intercepts
   tools/call, normalizes each call, and enforces allow/hold/deny before it

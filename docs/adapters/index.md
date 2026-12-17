@@ -11,32 +11,22 @@ description: >-
 An adapter is the only backend-specific part of Reeflex. It has four jobs:
 **intercept** the action before it runs, **normalize** it into an Action
 Envelope, **enforce** the verdict (`POST /v1/decide`), and **audit** the
-decision. `reeflex-core` knows nothing about the backend — it decides on the
-envelope alone.
-
-Reeflex's home ground is **resource-side**: put a gate at the backend an agent
-acts on and you govern *every* caller of it — the agents you don't own included.
-Source-side adapters sit inside an agent instead, and cover the other direction:
-they also protect you from **your own** agents. The table leads with the
-resource-side and network-boundary adapters for that reason.
+decision. Coverage depends on where the adapter runs. Route the
+operations you want to protect through the adapter and restrict alternate routes.
 
 | Adapter | Seam it intercepts | Placement | Status |
 |---|---|---|---|
-| **MCP gateway** | JSON-RPC `tools/call`, in front of any MCP upstream | Network boundary — governs every caller through it | Reference, conformance-tested — on PyPI (`pip install reeflex-mcp`) |
-| **WordPress / WooCommerce** | `WP_Ability::execute()` (Abilities API) | Resource-side (in WordPress) — governs every caller of the site | Reference, release ZIP + WP.org queue |
+| **MCP gateway** | JSON-RPC `tools/call`, in front of any MCP upstream | Network boundary for proxied calls | Reference, conformance-tested — on PyPI (`pip install reeflex-mcp`) |
+| **WordPress / WooCommerce** | `WP_Ability::execute()` (Abilities API) | Resource-side for intercepted abilities | Reference, release ZIP + WP.org queue |
 | **n8n** | A gate node before a risky step | Source-side (in the workflow) | Published (`n8n-nodes-reeflex`) |
 | **Claude Code** | PreToolUse hook (every tool call) | Source-side (in the agent) — protects you from your *own* agent | Reference, on PyPI |
 | **Your own** | Anywhere you can intercept | Your choice | Build against the spec |
 
-!!! info "Source-side vs resource-side vs network-boundary — an honest trade-off"
-    A **source-side** adapter (Claude Code, n8n) governs one agent wherever it
-    acts, but only that agent. A **resource-side** adapter (WordPress) governs
-    *every* caller of a backend, but only that backend. A **network-boundary**
-    adapter (the MCP gateway) governs every call that flows *through* it, but
-    a server added directly to the client bypasses it (`doctor` detects this,
-    cannot prevent it — see the lifecycle section of
-    [docs/mcp-gateway.md](../mcp-gateway.md)). None is strictly better — the
-    architecture section covers where each leaves gaps.
+!!! info "Check bypass paths"
+    Claude Code hooks and n8n nodes cover the tools or steps that invoke them.
+    WordPress covers the Abilities API path. Direct database writes or custom
+    endpoints can bypass it. A client can also connect directly to an MCP server
+    and skip the gateway. Use [MCP doctor](../mcp-gateway.md) to check configuration drift.
 
 ## The adapters
 
@@ -50,9 +40,7 @@ resource-side and network-boundary adapters for that reason.
   (requires Python 3.10+).
   [Repo](https://github.com/Reeflex-io/reeflex/tree/main/reeflex-mcp) ·
   [Full guide](../mcp-gateway.md)
-- **WordPress / WooCommerce** — wraps the Abilities API seam; governs core,
-  WooCommerce, and any plugin that registers abilities — *every* agent that
-  reaches the site — with no backend-specific code.
+- **WordPress / WooCommerce** — checks registered operations routed through the WordPress Abilities API.
   [Repo](https://github.com/Reeflex-io/reeflex/tree/main/reeflex-wordpress) ·
   [WooCommerce use-case](woocommerce.md)
 - **n8n** — a community node (or a plain HTTP Request node) that calls

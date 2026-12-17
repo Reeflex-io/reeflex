@@ -9,32 +9,16 @@ description: >-
 
 <div class="rf-definition" markdown>
 
-A **decision firewall** is a deterministic gate that judges what an AI agent's
-action would DO — its reversibility, blast radius, and cumulative session impact
-— and allows, holds, or denies it before it reaches your systems, independent of
-which agent is asking.
+A **decision firewall** evaluates the impact of a proposed action on a resource.
+Reeflex can allow the action, hold it for approval or deny it. It considers
+reversibility, blast radius, external effects and the session's prior activity.
 
 </div>
 
-Agent firewalls that inspect network *traffic* — prompts, tokens, requests at
-the network edge — already exist; a decision firewall is not one of those. It
-inspects the *action*: it prices what the action would actually do and rules on
-that, so a fully authenticated agent with a clean prompt is still stopped before
-it deletes 500 records. Same idea as a network firewall — a checkpoint that
-allows or blocks — moved from packets to **agent actions**.
-
-Reeflex governs **actions**, not tools. Every backend action an agent attempts
-is normalized into one universal shape and priced on risk, so a single
-deterministic engine governs Postgres, S3, WordPress, and a coding agent
-identically.
-
-Every action takes the same path: an **agent** attempts a backend action; an
-**adapter** normalizes it into an Action Envelope and `POST`s it to
-**`reeflex-core`**; the engine decides with pure OPA/Rego over a per-session
-ledger and returns <span class="rf-verdict rf-allow">allow</span> /
-<span class="rf-verdict rf-hold">hold</span> /
-<span class="rf-verdict rf-deny">deny</span>; the adapter enforces that verdict
-and writes an append-only audit record either way.
+A connected **adapter** turns the request into an Action Envelope and sends it
+to **`POST /v1/decide`**. Core evaluates the envelope against OPA/Rego policy
+and the session ledger. The adapter applies the result in enforce mode.
+Direct paths around the adapter remain outside this check.
 
 ```mermaid
 flowchart TD
@@ -47,11 +31,8 @@ flowchart TD
     C -.-> H["Append-only audit record"]
 ```
 
-*System overview. Every action takes this path exactly once: the adapter
-normalizes it and asks `reeflex-core`, the engine decides deterministically over
-the per-session ledger, and the adapter enforces the verdict — writing an audit
-record either way. The `/v1/decide` sequence and the hold lifecycle are in
-[Architecture](../architecture.md).*
+*An enforcing adapter handles the verdict. Audit writes are best-effort.
+See [Architecture](../architecture.md) for the request and hold lifecycle.*
 
 ## The core ideas
 
@@ -75,9 +56,10 @@ record either way. The `/v1/decide` sequence and the hold lifecycle are in
   is `deny`, never `allow`.
 - **Sessions & the cumulative ledger** — R5 accumulates four configurable
   budgets per `session_id` (deletions, money, outbound sends, objects touched),
-  so splitting one big dangerous action into many small ones (fragmentation)
-  buys nothing. The limits are policy data you edit, not constants in the
-  engine.
+  so multiple small actions can trigger a limit. This requires stable session
+  IDs and a [shared, persistent ledger](../operations/index.md#deployment-limits).
+- **Release scope** — physical rules R8–R11 are on `main` and absent from
+  [v0.2.3](../reference/changelog.md).
 - **HIL / HOTL / AIL** — a hold is resolved by an approver you designate: a
   human (HITL) or an agent you trust (AIL). The canonical definition lives in
   [why-reeflex.md#ail](https://github.com/Reeflex-io/reeflex/blob/main/docs/why-reeflex.md#ail)
@@ -86,7 +68,4 @@ record either way. The `/v1/decide` sequence and the hold lifecycle are in
   hidden.
   ([IMPACT-MODEL](https://github.com/Reeflex-io/reeflex/blob/main/reeflex-spec/IMPACT-MODEL.md#what-the-base-policy-does-not-catch))
 
----
-
-*Each concept above is being expanded into its own page under this section,
-built from the honest source already in the repository.*
+[Try a decision](../getting-started/index.md) or [connect an adapter](../adapters/index.md).

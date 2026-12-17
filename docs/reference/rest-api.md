@@ -2,8 +2,7 @@
 title: REST API
 description: >-
   The reeflex-core HTTP API — POST /v1/decide, the holds API, health, auth, and
-  errors. Every request and response on this page was captured live against the
-  public evaluation endpoint.
+  error responses and historical examples from the evaluation endpoint.
 ---
 
 # REST API
@@ -12,13 +11,12 @@ description: >-
 dependency on Reeflex is a single `POST /v1/decide` call; the holds API is for
 resolving actions that come back `require_approval`.
 
-!!! note "Captured live"
-    Every request/response below was captured on **2026-07-13** against
-    `https://api-dev.reeflex.io`, running **reeflex-core v0.1.12**. The
-    `/v1/decide` contract is unchanged across the v0.1.11–v0.1.12 line (v0.1.12
-    added only the kill-switch SIEM emit and the `reeflex-mcp` 0.1.1 adapter —
-    neither touches the decision path). `decision_id` / `hold_id` values are
-    per-request and will differ in your responses.
+!!! note "Example versions"
+    The examples below were captured on 2026-07-13 with core v0.1.12.
+    Check `GET /healthz` on your own deployment and consult the
+    [changelog](changelog.md). In particular, core v0.2.3 requires
+    [verified approvers](configuration.md#verified-approvers) by default.
+    Decision and hold IDs change with each request.
 
 ## Base URL & the evaluation endpoint
 

@@ -1,9 +1,8 @@
 ---
 title: "The evidence connector: ship reeflex-core decisions to the Reeflex portal"
 description: >-
-  Run the published reeflex-evidence-connector image next to reeflex-core so
-  every decision reaches app.reeflex.io as signed evidence: configuration,
-  what it sends and does not send, and how to verify delivery.
+  Configure the evidence connector to send signed records from the local
+  reeflex-core audit log to the hosted portal and confirm delivery.
 ---
 
 # The evidence connector
@@ -41,27 +40,26 @@ You need two things the connector cannot make for you:
    connector reads that file; it does not call `/v1/decide` and it cannot read
    a log on a host it does not run on. If your agents call an engine somebody
    else operates, that operator runs the connector, not you.
-2. **A gate registered in the portal.** Registering one shows three secrets
+2. **[A gate registered in the portal](portal.md#connect-a-gate).** Registering one shows three secrets
    **once**: the gate token, the evidence key and the evidence signing key. The
-   connector needs the gate token and the evidence signing key. Only hashes are
-   stored on our side, so if they are lost, register a new gate and revoke the
-   old one.
+   connector needs the gate token and the evidence signing key. If the credentials are lost, replace the gate and revoke the old one.
 
 ## Run it
 
-This is the line the portal prints after you register a gate, with that gate's
-values filled in. It assumes the engine was started the way the portal shows it
-— a container named `reeflex-core` on a Docker network named `reeflex`, writing
+Set `REEFLEX_CONNECTOR_GATE_TOKEN`, `REEFLEX_CONNECTOR_EVIDENCE_SIGNING_KEY`
+and `REEFLEX_CONNECTOR_GATE_ID` in the calling environment from your secure
+configuration. Use the values from the portal's registration instructions.
+The example assumes the same Docker layout — a container named `reeflex-core` on a Docker network named `reeflex`, writing
 its audit log into the `reeflex_core_audit` volume:
 
 ```bash
 docker run -d --name reeflex-connector --network reeflex \
   -e REEFLEX_CONNECTOR_PORTAL_URL=https://app.reeflex.io \
-  -e REEFLEX_CONNECTOR_GATE_TOKEN=rfx_gate_... \
-  -e REEFLEX_CONNECTOR_EVIDENCE_SIGNING_KEY=<64 hex characters> \
+  -e REEFLEX_CONNECTOR_GATE_TOKEN \
+  -e REEFLEX_CONNECTOR_EVIDENCE_SIGNING_KEY \
   -e REEFLEX_CONNECTOR_AUDIT_JSONL_PATH=/var/log/reeflex-core/decisions.jsonl \
   -e REEFLEX_CONNECTOR_CORE_URL=http://reeflex-core:8080 \
-  -e REEFLEX_CONNECTOR_GATE_ID=<the gate's id> \
+  -e REEFLEX_CONNECTOR_GATE_ID \
   -v reeflex_core_audit:/var/log/reeflex-core:ro \
   -v reeflex_connector_state:/var/lib/reeflex-connector \
   ghcr.io/reeflex-io/reeflex-evidence-connector:latest

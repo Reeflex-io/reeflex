@@ -1,21 +1,22 @@
 ---
 title: Getting started
 description: >-
-  Install Reeflex — the decision firewall for AI-agent actions — and watch it
-  hold a destructive action in minutes: Claude Code, n8n, WordPress, or an
-  existing MCP server. Observe-mode first, so nothing breaks.
+  Try an API decision, then connect a Claude Code, n8n, WordPress or MCP
+  adapter and test enforcement on the path you want to protect.
 ---
 
 # Getting started
 
-Reeflex governs an agent's actions through an **adapter** that intercepts each
-action, normalizes it into an Action Envelope, asks `reeflex-core` for a
-verdict, and enforces it. Pick the adapter that matches where your agent runs.
+Choose the resource you want to protect and route its actions through an
+[adapter](../adapters/index.md). The adapter asks `reeflex-core` for a decision.
+Start with a synthetic request below. It cannot change a real store.
+
+Already have a workspace? [Sign in and connect your first gate](../portal.md).
 
 ## Try a real decision in 30 seconds
 
 No install, no signup. Send one action to the public evaluation endpoint and
-watch Reeflex **hold** a dangerous bulk delete instead of running it:
+inspect the verdict for a simulated bulk delete. Use only synthetic data.
 
 ```bash title="Ask Reeflex to approve deleting 200 products in production"
 curl -s https://api-dev.reeflex.io/v1/decide \
@@ -31,7 +32,7 @@ curl -s https://api-dev.reeflex.io/v1/decide \
   }'
 ```
 
-Reeflex returns `require_approval` — the delete is held for a human, not run:
+With the base policy, expect `require_approval`. IDs and expiration times vary.
 
 ```json
 {
@@ -76,7 +77,7 @@ Reeflex returns `require_approval` — the delete is held for a human, not run:
     handful, or send a reversible action.
 
 !!! tip "Observe first, enforce later"
-    Every adapter supports **observe mode**: it records the verdict it *would*
+    Where available, **observe mode** records the verdict the adapter *would*
     have applied and lets the action proceed, so you can calibrate policy
     against real traffic before turning enforcement on. In observe mode a core
     outage fails **open** (never blocks); in enforce mode it fails **closed**.
@@ -85,7 +86,7 @@ Reeflex returns `require_approval` — the delete is held for a human, not run:
 
 === "Claude Code"
 
-    Governs every tool call a coding agent makes (Bash, Write, Edit, …) through
+    Checks intercepted tool calls (Bash, Write, Edit, …) through
     the official PreToolUse hook — a real `rm -rf /` is held or denied before it
     runs.
 
@@ -125,7 +126,7 @@ Reeflex returns `require_approval` — the delete is held for a human, not run:
 
 === "MCP gateway"
 
-    Puts the same governance in front of any existing MCP server —
+    Routes MCP tool calls through a decision firewall —
     filesystem, GitHub, Postgres, or your own — with no client rewrite.
     `observe` mode by default; `setup` migrates a client's MCP config for you.
 
